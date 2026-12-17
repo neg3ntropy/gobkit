@@ -1,0 +1,35 @@
+#!/bin/sh
+# Prepare the persistent home, then run the given command.
+#
+# - One Firefox profile at ~/.mozilla/firefox/gobkit (the classic location,
+#   where Autofirma looks for your certificates).
+# - Autofirma's localhost CA trusted in it, so the page <-> Autofirma
+#   wss://127.0.0.1 connection works. Re-added on every start, because
+#   rebuilding the image generates a new CA.
+set -eu
+
+FF="$HOME/.mozilla/firefox"
+P="$FF/gobkit"
+CA=/usr/lib/Autofirma/Autofirma_ROOT.cer
+NICK="Autofirma ROOT"
+
+mkdir -p "$P"
+if [ ! -f "$FF/profiles.ini" ]; then
+  cat > "$FF/profiles.ini" <<EOF
+[Profile0]
+Name=gobkit
+IsRelative=1
+Path=gobkit
+Default=1
+
+[General]
+StartWithLastProfile=1
+Version=2
+EOF
+fi
+
+[ -f "$P/cert9.db" ] || certutil -N --empty-password -d "sql:$P"
+while certutil -D -d "sql:$P" -n "$NICK" >/dev/null 2>&1; do :; done
+certutil -A -d "sql:$P" -n "$NICK" -t "C,," -i "$CA"
+
+exec "$@"

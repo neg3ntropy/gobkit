@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>gobkit</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  li { margin: .4rem 0; }
+  .note { color: #555; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>gobkit</h1>
+<p class="note">Firefox with Autofirma and Configurador FNMT. Everything in this browser profile,
+including your certificates, is kept in <code>~/.local/share/gobkit</code> on the host.
+Files you download go to your host's <code>~/Downloads</code>.</p>
+
+<h2>Get a certificate (FNMT, persona física)</h2>
+<ol>
+  <li><strong>Request it online, here.</strong>
+    <a href="https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software/solicitar-certificado">Solicitar certificado</a>.
+    The Configurador FNMT opens and generates your key. Write down the password you set: you need it to download.
+    The <em>código de solicitud</em> arrives by email.</li>
+  <li><strong>Verify your identity at an office</strong>, with the code and your DNI/NIE
+    (<a href="https://mapaoficinascert.appspot.com/">find an office</a>; AEAT and Seguridad Social need an appointment).</li>
+  <li><strong>Download it, here again</strong>, about an hour later.
+    <a href="https://www.sede.fnmt.gob.es/certificados/persona-fisica/obtener-certificado-software/descargar-certificado">Descargar certificado</a>.
+    FNMT requires the same computer and user as the request, so use gobkit with the same data folder.
+    Type your details exactly as you did in step 1.</li>
+  <li><strong>Back it up right away</strong> as a <code>.p12</code> (Settings → Privacy &amp; Security → View Certificates →
+    Your Certificates → Backup) and keep it somewhere safe, outside this folder.</li>
+</ol>
+
+<h2>Check that things work</h2>
+<ul>
+  <li><a href="https://valide.redsara.es/valide/firmar/ejecutar.html">VALIDe: Realizar firma</a>. Should open Autofirma.</li>
+  <li><a href="https://www.sede.fnmt.gob.es/certificados/persona-fisica/verificar-estado">FNMT: check your certificate</a>. Logs in with your certificate.</li>
+</ul>
+
+<h2>Use it</h2>
+<ul>
+  <li><a href="https://sede.agenciatributaria.gob.es/">Agencia Tributaria</a></li>
+  <li><a href="https://sede.seg-social.gob.es/">Seguridad Social</a></li>
+  <li><a href="https://carpetaciudadana.gob.es/">Carpeta Ciudadana</a></li>
+</ul>
+</body>
+</html>

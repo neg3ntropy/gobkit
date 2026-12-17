@@ -1,0 +1,43 @@
+#!/bin/sh
+# gobkit: Firefox + Autofirma + Configurador FNMT in a container.
+#
+#   gobkit [url]       open the browser
+#   gobkit autofirma   open Autofirma on its own (to sign local files)
+#   gobkit shell       a shell inside the container
+#   gobkit build       (re)build the image
+#
+# Your profile and certificates live in ~/.local/share/gobkit (override with GOBKIT_HOME).
+# The container's ~/Downloads is your ~/Downloads.
+set -eu
+
+IMAGE=gobkit
+NAME=gobkit
+DATA=${GOBKIT_HOME:-$HOME/.local/share/gobkit}
+SRC=$(dirname "$(readlink -f "$0")")
+
+build() {
+  docker build --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" -t "$IMAGE" "$SRC"
+}
+
+running() { [ -n "$(docker ps -q -f "name=^${NAME}$")" ]; }
+
+run() { # run <command> [args...]: in the running container, or a new one
+  tty=; [ -t 0 ] && tty=-it
+  if running; then exec docker exec $tty "$NAME" "$@"; fi
+  mkdir -p "$DATA" "$HOME/Downloads"
+  docker image inspect "$IMAGE" >/dev/null 2>&1 || build
+  exec docker run $tty --rm --name "$NAME" \
+    -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix:ro \
+    -v "$DATA:/home/gob" -v "$HOME/Downloads:/home/gob/Downloads" \
+    --shm-size=2g --cap-drop=ALL --security-opt=no-new-privileges \
+    "$IMAGE" "$@"
+}
+
+case ${1:-} in
+  build) build ;;
+  shell) run bash ;;
+  autofirma) run autofirma ;;
+  *)
+    if running; then echo "gobkit is already running." >&2; exit 1; fi
+    run firefox-esr "$@" ;;
+esac

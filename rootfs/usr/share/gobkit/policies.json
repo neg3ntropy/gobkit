@@ -1,0 +1,37 @@
+{
+  "policies": {
+    "Handlers": {
+      "schemes": {
+        "afirma": {
+          "action": "useHelperApp",
+          "ask": false,
+          "handlers": [
+            {
+              "name": "Autofirma",
+              "path": "/usr/bin/autofirma"
+            }
+          ]
+        },
+        "fnmtcr": {
+          "action": "useHelperApp",
+          "ask": false,
+          "handlers": [
+            {
+              "name": "Configurador FNMT",
+              "path": "/usr/bin/configuradorfnmt"
+            }
+          ]
+        }
+      }
+    },
+    "Homepage": {
+      "URL": "file:///usr/share/gobkit/index.html",
+      "StartPage": "homepage"
+    },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DontCheckDefaultBrowser": true
+  }
+}
