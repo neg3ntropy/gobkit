@@ -27,8 +27,10 @@ shared with the container.
 
 ## Notes
 
-- Autofirma's localhost TLS key is generated when the image is built. Keep the
-  image local.
+- Autofirma's localhost TLS key is generated per user on first run, in
+  `~/.local/share/gobkit/.afirma`. The image contains no keys.
+- Set a Firefox primary password (Settings → Privacy & Security) so your
+  certificate's key is encrypted on disk.
 - Downloads are pinned by SHA-256. A new upstream version means updating the
   `Dockerfile`.
 - Only one browser instance at a time.

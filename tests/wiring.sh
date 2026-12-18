@@ -19,3 +19,11 @@ openssl x509 -in /tmp/c00 -outform der -out /tmp/server.der
 vfychain -d sql:$P -u 1 /tmp/server.der 2>&1 | tail -2
 echo "== 4. WebSocket upgrade + echo"
 printf 'GET / HTTP/1.1\r\nHost: 127.0.0.1:55555\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n' | timeout 5 openssl s_client -quiet -connect 127.0.0.1:55555 2>/dev/null | head -3
+echo "== 5. no localhost key in the image; per-user key in the home"
+ls /usr/lib/Autofirma/*.pfx 2>/dev/null || echo "image: none"
+ls $HOME/.afirma/Autofirma/
+echo "== 6. a Firefox primary password does not break startup"
+printf "\n" > /tmp/old; printf "secret\n" > /tmp/new
+certutil -W -d sql:$P -f /tmp/old -@ /tmp/new </dev/null >/dev/null 2>&1
+gobkit-init true </dev/null; echo "init exit: $?"
+certutil -L -d sql:$P | grep Autofirma

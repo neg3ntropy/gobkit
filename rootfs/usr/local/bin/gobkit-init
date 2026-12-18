@@ -1,17 +1,31 @@
 #!/bin/sh
 # Prepare the persistent home, then run the given command.
 #
+# - Autofirma's localhost CA + TLS key, generated once per user into
+#   ~/.afirma/Autofirma (Autofirma looks there when its install dir has none).
+#   It survives image rebuilds.
 # - One Firefox profile at ~/.mozilla/firefox/gobkit (the classic location,
-#   where Autofirma looks for your certificates).
-# - Autofirma's localhost CA trusted in it, so the page <-> Autofirma
-#   wss://127.0.0.1 connection works. Re-added on every start, because
-#   rebuilding the image generates a new CA.
+#   where Autofirma looks for your certificates), trusting that CA so the
+#   page <-> Autofirma wss://127.0.0.1 connection works.
+#
+# The profile is only modified when the CA is missing or different, because
+# a Firefox primary password blocks changes from here.
 set -eu
 
 FF="$HOME/.mozilla/firefox"
 P="$FF/gobkit"
-CA=/usr/lib/Autofirma/Autofirma_ROOT.cer
+AF="$HOME/.afirma/Autofirma"
+CA="$AF/Autofirma_ROOT.cer"
 NICK="Autofirma ROOT"
+
+if [ ! -s "$AF/autofirma.pfx" ]; then
+  # The official configurator writes next to its jar, so run a copy from there.
+  mkdir -p "$AF"
+  cp /usr/lib/Autofirma/autofirmaConfigurador.jar "$AF/"
+  java -Djava.io.tmpdir=/tmp -jar "$AF/autofirmaConfigurador.jar" >/dev/null 2>&1 || true
+  rm -f "$AF/autofirmaConfigurador.jar" "$AF/script.sh" "$AF/uninstall.sh"
+  [ -s "$AF/autofirma.pfx" ] || echo "gobkit: could not generate Autofirma's localhost key" >&2
+fi
 
 mkdir -p "$P"
 if [ ! -f "$FF/profiles.ini" ]; then
@@ -29,7 +43,15 @@ EOF
 fi
 
 [ -f "$P/cert9.db" ] || certutil -N --empty-password -d "sql:$P"
-while certutil -D -d "sql:$P" -n "$NICK" >/dev/null 2>&1; do :; done
-certutil -A -d "sql:$P" -n "$NICK" -t "C,," -i "$CA"
+
+trusted() {
+  certutil -L -d "sql:$P" -n "$NICK" -r 2>/dev/null | cmp -s - "$CA" \
+    && certutil -L -d "sql:$P" | grep -q "^$NICK  *C,,"
+}
+if [ -s "$CA" ] && ! trusted; then
+  while certutil -D -d "sql:$P" -n "$NICK" >/dev/null 2>&1; do :; done
+  certutil -A -d "sql:$P" -n "$NICK" -t "C,," -i "$CA" </dev/null >/dev/null 2>&1 \
+    || echo "gobkit: could not trust Autofirma's CA in Firefox (primary password set?). Web signing will fail." >&2
+fi
 
 exec "$@"

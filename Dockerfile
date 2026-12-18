@@ -10,9 +10,12 @@ ARG CONFIGURADOR_URL=https://descargas.cert.fnmt.es/Linux/configuradorfnmt-5.1.3
 ARG CONFIGURADOR_SHA256=a0ce95ab14750c9a92d2afff240bae5dc49b800696fac333ada00e78bf972b84
 
 # MOZ_LEGACY_PROFILES: use the profile in profiles.ini, not a per-install one.
+# LIBGL_ALWAYS_SOFTWARE: the container has no host GPU driver; without this, Mesa
+# tries the host GPU through Xwayland (e.g. NVIDIA -> nouveau) and Firefox hangs at start.
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     MOZ_LEGACY_PROFILES=1 \
+    LIBGL_ALWAYS_SOFTWARE=1 \
     NO_AT_BRIDGE=1
 
 # Firefox goes in first: both packages' install scripts look for its pref folder.
@@ -22,7 +25,8 @@ RUN apt-get update \
       libpcsclite1 fonts-dejavu-core fonts-liberation xdg-utils curl unzip \
  && rm -rf /var/lib/apt/lists/*
 
-# Autofirma (its install script generates the localhost CA + TLS key) and Configurador FNMT.
+# Autofirma and Configurador FNMT. Autofirma's install script generates a localhost
+# CA + TLS key: we delete them, gobkit-init generates a per-user one on first run.
 RUN set -eux; cd /tmp \
  && curl -fsSLo autofirma.zip "$AUTOFIRMA_URL" \
  && echo "$AUTOFIRMA_SHA256  autofirma.zip" | sha256sum -c - \
@@ -31,11 +35,11 @@ RUN set -eux; cd /tmp \
  && echo "$CONFIGURADOR_SHA256  configuradorfnmt.deb" | sha256sum -c - \
  && apt-get update \
  && apt-get install -y --no-install-recommends ./autofirma_*.deb ./configuradorfnmt.deb \
- && rm -rf /var/lib/apt/lists/* /tmp/* /root/.afirma /root/.kde \
- && test -s /usr/lib/Autofirma/Autofirma_ROOT.cer \
- && test -s /usr/lib/Autofirma/autofirma.pfx \
- && chmod -R u=rwX,go=rX /usr/lib/Autofirma \
- && rm /usr/lib/Autofirma/uninstall.sh
+ && rm -rf /var/lib/apt/lists/* /tmp/* /root/.afirma /root/.kde /var/tmp/* \
+ && rm /usr/lib/Autofirma/autofirma.pfx /usr/lib/Autofirma/Autofirma_ROOT.cer /usr/lib/Autofirma/uninstall.sh \
+ && rm -r /usr/share/ca-certificates/Autofirma /usr/local/share/ca-certificates/Autofirma_ROOT.crt \
+ && update-ca-certificates --fresh >/dev/null \
+ && chmod -R u=rwX,go=rX /usr/lib/Autofirma
 
 COPY rootfs/ /
 
