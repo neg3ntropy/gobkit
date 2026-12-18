@@ -4,7 +4,8 @@
 #   gobkit [url]       open the browser
 #   gobkit autofirma   open Autofirma on its own (to sign local files)
 #   gobkit shell       a shell inside the container
-#   gobkit build       (re)build the image
+#   gobkit update      rebuild from scratch: latest Firefox and security fixes
+#   gobkit build       (re)build the image, reusing Docker's cache
 #
 # Your profile and certificates live in ~/.local/share/gobkit (override with GOBKIT_HOME).
 # The container's ~/Downloads is your ~/Downloads.
@@ -16,7 +17,7 @@ DATA=${GOBKIT_HOME:-$HOME/.local/share/gobkit}
 SRC=$(dirname "$(readlink -f "$0")")
 
 build() {
-  docker build --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" -t "$IMAGE" "$SRC"
+  docker build "$@" --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" -t "$IMAGE" "$SRC"
 }
 
 running() { [ -n "$(docker ps -q -f "name=^${NAME}$")" ]; }
@@ -35,6 +36,7 @@ run() { # run <command> [args...]: in the running container, or a new one
 
 case ${1:-} in
   build) build ;;
+  update) build --pull --no-cache ;;
   shell) run bash ;;
   autofirma) run autofirma ;;
   *)
