@@ -107,8 +107,10 @@ clean() {
   for i in "$IMAGE" "$IMAGE-test"; do
     if docker image inspect "$i" >/dev/null 2>&1; then docker image rm "$i" >/dev/null; echo "Removed image $i."; fi
   done
-  # Untagged leftovers of earlier builds.
+  # Untagged leftovers of earlier builds (Docker's classic image store keeps them).
   docker image prune -f --filter "label=$LABEL" >/dev/null
+  echo "Docker's build cache may still hold gobkit's layers: 'docker builder prune'"
+  echo "frees it, for all your Docker projects."
   [ -d "$DATA" ] && echo "Your data in $DATA is untouched (gobkit delete removes it)."
   return 0
 }

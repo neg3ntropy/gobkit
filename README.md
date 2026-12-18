@@ -28,6 +28,8 @@ Run `./gobkit update` every few weeks: the image is your browser, and it only
 gets security fixes when rebuilt.
 
 To uninstall: `./gobkit delete`, `./gobkit clean`, then delete this folder.
+Docker's build cache may still hold a few GB of gobkit's layers;
+`docker builder prune` frees it (it's shared by all your Docker projects).
 
 For development: `./gobkit shell` (a shell in the container), `./gobkit build`
 (rebuild using Docker's cache), `tests/run.sh` (smoke tests, no display or
