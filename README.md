@@ -24,9 +24,29 @@ tests/run.sh          # smoke tests (no display or certificate needed)
 Run `./gobkit update` every few weeks: the image is your browser, and it only
 gets security fixes when rebuilt.
 
-**Your data** is in `~/.local/share/gobkit` (set `GOBKIT_HOME` to change it):
-the browser profile, your certificates and private keys, and any pending FNMT
-request. Don't delete it. `~/Downloads` is shared with the container.
+## Where your files are
+
+gobkit runs in a throwaway container: each time you close it, everything is
+gone except two folders on your machine.
+
+| On your machine | In gobkit | What's there |
+|---|---|---|
+| `~/.local/share/gobkit/` | your home, `/home/gob` | **Everything gobkit keeps.** Don't delete it. |
+| `├ .mozilla/firefox/gobkit/` | | Firefox profile: **your certificates and private keys** (`cert9.db`, `key4.db`), bookmarks, history, settings. |
+| `├ .fnmt/` | | Configurador FNMT: **the private key of a pending FNMT request**, until you download the certificate. |
+| `├ .afirma/` | | Autofirma: settings, log, its localhost key. |
+| `└ Downloads/` | | Empty: just where `~/Downloads` is mounted. |
+| `~/Downloads/` | `~/Downloads` | Your downloads. **Save signed documents here.** |
+
+- To change the data folder, set `GOBKIT_HOME`. To start over from scratch,
+  move it away rather than deleting it: it holds your keys.
+- Files saved elsewhere in gobkit's home end up in the data folder, mixed with
+  the profile. Files saved outside the home (e.g. `/tmp`) are lost when
+  gobkit closes.
+- Back up your certificate as a `.p12` (see below), not by copying the data
+  folder: the `.p12` works anywhere.
+- The rest is not your data: the Docker image `gobkit` (~1.7 GB, rebuilt by
+  `./gobkit update`) and this repository.
 
 ## Getting a certificate
 
@@ -60,8 +80,8 @@ yet.
 
 ## Notes
 
-- Autofirma's localhost TLS key is generated per user on first run, in
-  `~/.local/share/gobkit/.afirma`. The image contains no keys.
+- The image contains no keys: Autofirma's localhost TLS key is generated on
+  first run, in the data folder.
 - The image is only ever built on your machine, from the official downloads of
   Autofirma and Configurador FNMT, pinned by SHA-256. There's no published
   image: the Configurador's license doesn't allow redistributing it.
