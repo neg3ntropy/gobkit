@@ -14,46 +14,42 @@ Built locally from source; amd64 only.
 
 Roughly in order: each step makes the next one easier.
 
+gobkit is **build-only**: everyone builds the image on their own machine,
+which downloads Autofirma and Configurador FNMT from the official sites. We
+don't publish an image, because Configurador FNMT's EULA forbids
+redistribution: it grants no right to sublicense and says to download it from
+FNMT's site. (Autofirma, GPL-2.0+ / EUPL-1.1, would be fine.)
+
 ### 1. Licensing
 
-- [ ] A license for gobkit itself.
-- [ ] Third parties, checked: Autofirma is GPL-2.0+ / EUPL-1.1, so it can be
-  redistributed. **Configurador FNMT is not:** its EULA grants no right to
-  sublicense and says to download it from FNMT's site. A published image must
-  not contain it. Options: download it on first use (pinned hash, the user
-  accepts the EULA), or only include it in locally built images.
+- [x] gobkit is GPL-3.0-or-later.
 
 ### 2. CI
 
 - [ ] GitHub Actions: build and run `tests/run.sh` on every push and pull
   request.
+- [ ] The same, weekly. The Autofirma download URL only names the minor
+  version (`autofirma19/`), so a patch release changes the file under the same
+  URL, which breaks the pinned SHA-256 and every build. This
+  catches it before users do.
 
-### 3. Published image
-
-- [ ] Choose the UID at run time instead of build time (`docker run --user`,
-  with an entrypoint that copes with a UID that has no passwd entry), so one
-  image works for everyone.
-- [ ] Publish to `ghcr.io` from CI. Tags: `latest`, date, and the Autofirma
-  version. Signed provenance.
-- [ ] The launcher pulls instead of building; `gobkit build` stays for
-  development.
-- [ ] One-line install of the launcher (e.g. into `~/.local/bin`).
-
-### 4. Keeping up to date
+### 3. Install and updates
 
 Firefox ESR gets security fixes every few weeks, through Debian. An old image
 is an old browser.
 
-- [ ] Rebuild and publish weekly, and whenever Debian updates `firefox-esr`.
-- [x] `gobkit update`: a fresh local rebuild.
-- [ ] With a published image, `gobkit update` pulls instead. Warn at start when
-  the image is older than ~30 days.
-- [ ] Watch upstream downloads: a scheduled job checks the Autofirma and
-  Configurador pages for new versions and opens a pull request updating the URL
-  and SHA-256. Tests decide whether it merges.
+- [x] `gobkit update`: a fresh rebuild (`--pull --no-cache`).
+- [ ] One-line install: clone the repo and link the launcher into
+  `~/.local/bin`.
+- [ ] `gobkit update` also updates gobkit itself (`git pull`), so new pins and
+  fixes arrive with it.
+- [ ] Warn at start when the image is older than ~30 days.
+- [ ] Watch upstream: a scheduled job checks the Autofirma and Configurador
+  download pages and opens a pull request updating the URL and SHA-256. Tests
+  decide whether it merges.
 - [ ] Disable Autofirma's own update check: updates come with the image.
 
-### 5. DNIe and smart cards
+### 4. DNIe and smart cards
 
 The DNIe carries its certificates on the chip, so it needs a card reader and a
 path from the container to it.
@@ -68,20 +64,20 @@ path from the container to it.
 - [ ] Optional, after: generating an FNMT certificate onto a card (the
   Configurador supports PKCS#11).
 
-### 6. Certificates beyond FNMT
+### 5. Certificates beyond FNMT
 
 - [ ] README and start page: importing an existing `.p12` (ACCV, FNMT backup,
   Camerfirma…), and which providers are known to work.
 - [ ] Maybe `gobkit import file.p12` and `gobkit backup`.
 
-### 7. Hosts
+### 6. Hosts
 
 - [ ] Podman, rootless (`--userns=keep-id`).
 - [ ] Tested on GNOME, KDE and a wlroots compositor. Wayland-only sessions
   still need Xwayland: Autofirma is a Java (X11) app.
 - [ ] arm64: blocked, the Configurador is amd64 only. Possible without it.
 
-### 8. Documentation
+### 7. Documentation
 
 - [ ] Spanish README: most users will look for it in Spanish.
 - [ ] Sites known to work (login / sign), filled in from reports: AEAT, Seguridad
@@ -93,6 +89,8 @@ path from the container to it.
 
 ## Not planned for v1
 
+- A published image (see above), unless the Configurador's license changes or
+  it can be left out.
 - macOS and Windows (they have official Autofirma installers).
 - Chrome / Chromium.
 - Remote use (noVNC), or a container without a display.

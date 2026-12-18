@@ -62,8 +62,15 @@ yet.
 
 - Autofirma's localhost TLS key is generated per user on first run, in
   `~/.local/share/gobkit/.afirma`. The image contains no keys.
-- Downloads of Autofirma and Configurador are pinned by SHA-256. A new upstream
-  version means updating the `Dockerfile`.
+- The image is only ever built on your machine, from the official downloads of
+  Autofirma and Configurador FNMT, pinned by SHA-256. There's no published
+  image: the Configurador's license doesn't allow redistributing it.
 - Only one browser window at a time.
 - How it works, and what we learned: [docs/design.md](docs/design.md).
 - What's next: [ROADMAP.md](ROADMAP.md).
+
+## License
+
+gobkit is [GPL-3.0-or-later](LICENSE). Autofirma (GPL-2.0+ / EUPL-1.1) and
+Configurador FNMT (FNMT-RCM's own license) are downloaded at build time from
+their official sites and keep their own licenses.
