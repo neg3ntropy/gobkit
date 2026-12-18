@@ -66,9 +66,12 @@ path from the container to it.
 
 ### 5. Certificates beyond FNMT
 
-- [ ] README and start page: importing an existing `.p12` (ACCV, FNMT backup,
-  Camerfirma…), and which providers are known to work.
-- [ ] Maybe `gobkit import file.p12` and `gobkit backup`.
+- [x] README and start page: importing an existing `.p12` (ACCV, FNMT backup,
+  Camerfirma…).
+- [ ] Which providers are known to work, from reports. So far: ACCV.
+- [x] `gobkit backup` and `gobkit restore`: the whole data folder, e.g. to
+  move to a new machine.
+- [ ] Maybe `gobkit import file.p12`.
 
 ### 6. Hosts
 

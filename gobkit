@@ -6,6 +6,8 @@
 #   gobkit shell       a shell inside the container
 #   gobkit update      rebuild from scratch: latest Firefox and security fixes
 #   gobkit build       (re)build the image, reusing Docker's cache
+#   gobkit backup [file]  save your data (certificates, keys, profile) to a .tar.gz
+#   gobkit restore file   restore it, e.g. on a new machine
 #
 # Your profile and certificates live in ~/.local/share/gobkit (override with GOBKIT_HOME).
 # The container's ~/Downloads is your ~/Downloads.
@@ -22,6 +24,55 @@ build() {
 
 running() { [ -n "$(docker ps -q -f "name=^${NAME}$")" ]; }
 
+die() { echo "gobkit: $*" >&2; exit 1; }
+
+in_use() { # is a running gobkit using $DATA?
+  running && docker inspect -f '{{range .Mounts}}{{println .Source}}{{end}}' "$NAME" \
+    | grep -qxF -e "$DATA" -e "$(readlink -f "$DATA")"
+}
+
+# Leave out what Firefox and Java regenerate, and the ~/Downloads mount point.
+EXCLUDE="./.cache ./Downloads ./.mozilla/firefox/Crash?Reports ./.mozilla/firefox/Pending?Pings
+./.mozilla/firefox/*/lock ./.mozilla/firefox/*/.parentlock *.lck"
+
+backup() { # backup [file]
+  [ -f "$DATA/.mozilla/firefox/profiles.ini" ] || die "no gobkit data in $DATA"
+  in_use && die "close gobkit first: its databases must not change while being copied."
+  out=${1:-gobkit-backup-$(date +%Y-%m-%d).tar.gz}
+  [ -e "$out" ] && die "$out already exists."
+  set -f; ex=; for e in $EXCLUDE; do ex="$ex --exclude=$e"; done; set +f
+  (umask 077; tar -C "$DATA" $ex -czf "$out" .)
+  echo "Saved $(readlink -f "$out") ($(du -h "$out" | cut -f1))."
+  echo "Restore it on the new machine with: gobkit restore $(basename "$out")"
+  # Is the key database protected? Without a primary password, certutil
+  # opens it without asking; with one, it fails to authenticate.
+  docker image inspect "$IMAGE" >/dev/null 2>&1 || return 0
+  keys=$(docker run --rm -v "$DATA/.mozilla/firefox/gobkit:/p:ro" --entrypoint certutil \
+           "$IMAGE" -K -d sql:/p </dev/null 2>&1) && unprotected=1 || unprotected=
+  case $keys in
+    *"could not authenticate"*)
+      echo "Your private keys in it are encrypted with your Firefox primary password." ;;
+    *"no keys found"*) ;;
+    *) if [ "$unprotected" ]; then
+         echo "WARNING: no Firefox primary password, so anyone with this file can use your" >&2
+         echo "certificate. Set one in Firefox and back up again, or keep the file safe." >&2
+       fi ;;
+  esac
+}
+
+restore() { # restore file
+  [ -f "${1:-}" ] || die "usage: gobkit restore <backup.tar.gz>"
+  in_use && die "close gobkit first."
+  tar -tzf "$1" | grep -qx './.mozilla/firefox/profiles.ini' || die "$1 is not a gobkit backup."
+  if [ -n "$(ls -A "$DATA" 2>/dev/null)" ]; then
+    die "$DATA is not empty, and may hold certificates. Move it away first:
+  mv $DATA $DATA.old"
+  fi
+  mkdir -p "$DATA"
+  tar -C "$DATA" -xzf "$1"
+  echo "Restored into $DATA. Start gobkit as usual."
+}
+
 run() { # run <command> [args...]: in the running container, or a new one
   tty=; [ -t 0 ] && tty=-it
   if running; then exec docker exec $tty "$NAME" "$@"; fi
@@ -37,6 +88,8 @@ run() { # run <command> [args...]: in the running container, or a new one
 case ${1:-} in
   build) build ;;
   update) build --pull --no-cache ;;
+  backup) shift; backup "$@" ;;
+  restore) shift; restore "$@" ;;
   shell) run bash ;;
   autofirma) run autofirma ;;
   *)

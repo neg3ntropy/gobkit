@@ -16,6 +16,8 @@ git clone https://github.com/neg3ntropy/gobkit && cd gobkit
 ./gobkit [url]        # open the browser, optionally at a URL
 ./gobkit autofirma    # Autofirma alone, to sign local files
 ./gobkit update       # rebuild from scratch: latest Firefox and security fixes
+./gobkit backup       # save your data to gobkit-backup-<date>.tar.gz
+./gobkit restore FILE # restore it, e.g. on a new machine
 ./gobkit shell        # shell in the container
 ./gobkit build        # rebuild using Docker's cache (development)
 tests/run.sh          # smoke tests (no display or certificate needed)
@@ -43,10 +45,33 @@ gone except two folders on your machine.
 - Files saved elsewhere in gobkit's home end up in the data folder, mixed with
   the profile. Files saved outside the home (e.g. `/tmp`) are lost when
   gobkit closes.
-- Back up your certificate as a `.p12` (see below), not by copying the data
-  folder: the `.p12` works anywhere.
+- To copy it to another machine, use `./gobkit backup` (below), not a plain
+  copy while gobkit is open.
 - The rest is not your data: the Docker image `gobkit` (~1.7 GB, rebuilt by
   `./gobkit update`) and this repository.
+
+## Backups and moving to a new machine
+
+There are two kinds of backup. Keep both somewhere safe, outside the data
+folder: either one lets someone use your certificate.
+
+- **Your certificate, as a `.p12`** (Firefox → Settings → Privacy & Security →
+  View Certificates → Your Certificates → Backup). Protected by the password
+  you choose there. It works anywhere: any browser, any computer, Autofirma
+  on its own.
+- **Everything gobkit keeps**, with `./gobkit backup [file]`: certificates and
+  keys, a pending FNMT request, bookmarks, settings. Close gobkit first. The
+  file is only readable by you, and the keys from your Firefox profile in it
+  are encrypted with your primary password; it warns you if you haven't set
+  one.
+
+To move to a new machine: install gobkit there, copy the backup over, and run
+`./gobkit restore FILE` before using gobkit there (it refuses to overwrite
+existing data). Then start gobkit and log in with your primary password as
+usual.
+
+A pending FNMT request (requested, not yet downloaded) only survives the move
+through `./gobkit backup`: its key is not in Firefox yet.
 
 ## Getting a certificate
 
@@ -65,8 +90,8 @@ Certificates → Import.
 
 Then:
 
-- **Back it up** as a `.p12` (same screen → Backup) and keep the file outside
-  the gobkit folder.
+- **Back it up** as a `.p12` (same screen → Backup), see
+  [Backups](#backups-and-moving-to-a-new-machine).
 - **Set a Firefox primary password** (Settings → Privacy & Security) so your
   private key is encrypted on disk. Use **only plain ASCII characters** (no ñ,
   á, €…): Autofirma can't unlock the store otherwise and reports "No se han
