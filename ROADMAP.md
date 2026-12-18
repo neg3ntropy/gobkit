@@ -39,6 +39,8 @@ Firefox ESR gets security fixes every few weeks, through Debian. An old image
 is an old browser.
 
 - [x] `gobkit update`: a fresh rebuild (`--pull --no-cache`).
+- [x] The rest of the lifecycle: `gobkit backup`, `restore` (e.g. to move to
+  a new machine), `delete` and `clean`.
 - [ ] One-line install: clone the repo and link the launcher into
   `~/.local/bin`.
 - [ ] `gobkit update` also updates gobkit itself (`git pull`), so new pins and
@@ -69,8 +71,7 @@ path from the container to it.
 - [x] README and start page: importing an existing `.p12` (ACCV, FNMT backup,
   Camerfirma…).
 - [ ] Which providers are known to work, from reports. So far: ACCV.
-- [x] `gobkit backup` and `gobkit restore`: the whole data folder, e.g. to
-  move to a new machine.
+
 - [ ] Maybe `gobkit import file.p12`.
 
 ### 6. Hosts

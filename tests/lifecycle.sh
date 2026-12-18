@@ -1,5 +1,5 @@
 #!/bin/sh
-# gobkit backup / restore round trip. Runs on the host (the launcher does),
+# gobkit backup, restore and delete. Runs on the host (the launcher does),
 # with throwaway data folders; needs the gobkit and gobkit-test images.
 set -eu
 GOBKIT=$(readlink -f "$(dirname "$0")/../gobkit")
@@ -37,3 +37,17 @@ GOBKIT_HOME="$T/new" "$GOBKIT" restore b2.tar.gz | sed "s|$T|<tmp>|"
 diff -r -x .cache -x Downloads "$T/old" "$T/new" && echo "same files"
 docker run --rm -v "$T/new:/home/gob" gobkit-test sh -c \
   'certutil -L -d sql:$HOME/.mozilla/firefox/gobkit | grep -E "prueba|Autofirma"'
+
+echo "== delete: answering no keeps everything"
+printf 'n\nno\n' | GOBKIT_HOME="$T/new" "$GOBKIT" delete 2>&1 | sed "s|$T|<tmp>|g"
+[ -f "$T/new/.mozilla/firefox/gobkit/key4.db" ] && echo "still there"
+echo "== delete: no input at all keeps everything"
+GOBKIT_HOME="$T/new" "$GOBKIT" delete </dev/null >/dev/null 2>&1 || true
+[ -f "$T/new/.mozilla/firefox/gobkit/key4.db" ] && echo "still there"
+echo "== delete: refuses the home folder"
+GOBKIT_HOME="$HOME" "$GOBKIT" delete </dev/null 2>&1 | sed "s|$HOME|<home>|"
+echo "== delete: backup, then delete"
+printf '\ndelete\n' | GOBKIT_HOME="$T/new" "$GOBKIT" delete 2>&1 | grep -oE "(Saved|Deleted) [^ ]*" | sed "s|$T|<tmp>|g"
+[ -e "$T/new" ] && fail "not deleted"
+tar -tzf "$T"/gobkit-backup-*.tar.gz | grep -qx ./.mozilla/firefox/gobkit/key4.db && echo "backup has key4.db"
+GOBKIT_HOME="$T/new" "$GOBKIT" delete 2>&1 | sed "s|$T|<tmp>|g"

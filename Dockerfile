@@ -62,5 +62,8 @@ RUN groupadd -g "$GID" gob && useradd -m -u "$UID" -g "$GID" -s /bin/bash gob
 USER gob
 WORKDIR /home/gob
 
+# Lets `gobkit clean` find leftover images of earlier builds.
+LABEL org.opencontainers.image.source=https://github.com/neg3ntropy/gobkit
+
 ENTRYPOINT ["gobkit-init"]
 CMD ["firefox-esr"]

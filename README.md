@@ -12,19 +12,26 @@ git clone https://github.com/neg3ntropy/gobkit && cd gobkit
 ./gobkit              # open the browser (the first run builds the image)
 ```
 
+The whole lifecycle:
+
 ```sh
-./gobkit [url]        # open the browser, optionally at a URL
-./gobkit autofirma    # Autofirma alone, to sign local files
-./gobkit update       # rebuild from scratch: latest Firefox and security fixes
-./gobkit backup       # save your data to gobkit-backup-<date>.tar.gz
-./gobkit restore FILE # restore it, e.g. on a new machine
-./gobkit shell        # shell in the container
-./gobkit build        # rebuild using Docker's cache (development)
-tests/run.sh          # smoke tests (no display or certificate needed)
+./gobkit [url]        # use: open the browser, optionally at a URL
+./gobkit autofirma    # use: Autofirma alone, to sign local files
+./gobkit update       # update: rebuild with the latest Firefox and security fixes
+./gobkit backup       # back up your data to gobkit-backup-<date>.tar.gz
+./gobkit restore FILE # restore a backup, e.g. on a new machine
+./gobkit delete       # delete your data (offers a backup first)
+./gobkit clean        # remove gobkit's Docker images (your data stays)
 ```
 
 Run `./gobkit update` every few weeks: the image is your browser, and it only
 gets security fixes when rebuilt.
+
+To uninstall: `./gobkit delete`, `./gobkit clean`, then delete this folder.
+
+For development: `./gobkit shell` (a shell in the container), `./gobkit build`
+(rebuild using Docker's cache), `tests/run.sh` (smoke tests, no display or
+certificate needed).
 
 ## Where your files are
 
@@ -41,7 +48,8 @@ gone except two folders on your machine.
 | `~/Downloads/` | `~/Downloads` | Your downloads. **Save signed documents here.** |
 
 - To change the data folder, set `GOBKIT_HOME`. To start over from scratch,
-  move it away rather than deleting it: it holds your keys.
+  use `./gobkit delete`: it offers a backup first, since the folder holds your
+  keys.
 - Files saved elsewhere in gobkit's home end up in the data folder, mixed with
   the profile. Files saved outside the home (e.g. `/tmp`) are lost when
   gobkit closes.

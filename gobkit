@@ -8,6 +8,8 @@
 #   gobkit build       (re)build the image, reusing Docker's cache
 #   gobkit backup [file]  save your data (certificates, keys, profile) to a .tar.gz
 #   gobkit restore file   restore it, e.g. on a new machine
+#   gobkit delete      delete your data (offers a backup first)
+#   gobkit clean       remove gobkit's Docker images (your data stays)
 #
 # Your profile and certificates live in ~/.local/share/gobkit (override with GOBKIT_HOME).
 # The container's ~/Downloads is your ~/Downloads.
@@ -17,6 +19,7 @@ IMAGE=gobkit
 NAME=gobkit
 DATA=${GOBKIT_HOME:-$HOME/.local/share/gobkit}
 SRC=$(dirname "$(readlink -f "$0")")
+LABEL=org.opencontainers.image.source=https://github.com/neg3ntropy/gobkit
 
 build() {
   docker build "$@" --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" -t "$IMAGE" "$SRC"
@@ -73,6 +76,43 @@ restore() { # restore file
   echo "Restored into $DATA. Start gobkit as usual."
 }
 
+certs() { # your certificates' names, if the image is there to read them
+  docker image inspect "$IMAGE" >/dev/null 2>&1 || return 0
+  docker run --rm -v "$DATA/.mozilla/firefox/gobkit:/p:ro" --entrypoint certutil \
+    "$IMAGE" -L -d sql:/p 2>/dev/null | sed -n 's/  *u,[^ ]* *$//p'
+}
+
+delete() {
+  [ -n "$(ls -A "$DATA" 2>/dev/null)" ] || die "nothing to delete in $DATA"
+  in_use && die "close gobkit first."
+  case $(readlink -f "$DATA") in "$(readlink -f "$HOME")"|/) die "refusing to delete $DATA";; esac
+  echo "This deletes $DATA: your browser profile with your certificates and"
+  echo "private keys, and any pending FNMT request. ~/Downloads is not touched."
+  c=$(certs); [ -z "$c" ] || printf 'Certificates in it:\n%s\n' "$c" | sed '2,$s/^/  /'
+  printf 'Back it up first? [Y/n] '
+  read -r a || die "aborted."
+  case $a in
+    [nN]*) echo "No backup. Unless you have your certificates as .p12 files, they are gone for good." ;;
+    *) backup ;;
+  esac
+  printf 'Type "delete" to delete %s: ' "$DATA"
+  read -r a || die "aborted."
+  [ "$a" = delete ] || die "aborted, nothing deleted."
+  rm -rf "$DATA"
+  echo "Deleted $DATA."
+}
+
+clean() {
+  running && die "close gobkit first."
+  for i in "$IMAGE" "$IMAGE-test"; do
+    if docker image inspect "$i" >/dev/null 2>&1; then docker image rm "$i" >/dev/null; echo "Removed image $i."; fi
+  done
+  # Untagged leftovers of earlier builds.
+  docker image prune -f --filter "label=$LABEL" >/dev/null
+  [ -d "$DATA" ] && echo "Your data in $DATA is untouched (gobkit delete removes it)."
+  return 0
+}
+
 run() { # run <command> [args...]: in the running container, or a new one
   tty=; [ -t 0 ] && tty=-it
   if running; then exec docker exec $tty "$NAME" "$@"; fi
@@ -90,6 +130,8 @@ case ${1:-} in
   update) build --pull --no-cache ;;
   backup) shift; backup "$@" ;;
   restore) shift; restore "$@" ;;
+  delete) delete ;;
+  clean) clean ;;
   shell) run bash ;;
   autofirma) run autofirma ;;
   *)

@@ -12,5 +12,5 @@ for t in wiring sign; do
     gobkit-test sh /t.sh 2>&1 | grep -v -E "^(INFO|WARNING|SEVERE|[A-Z][a-z]{2} [0-9]+, [0-9]{4})|Sandbox|GFX|^\*\*\*"
   rm -rf "$home"
 done
-echo "######## backup (on the host)"
-sh ./backup.sh
+echo "######## lifecycle (on the host)"
+sh ./lifecycle.sh
