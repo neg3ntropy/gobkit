@@ -4,11 +4,15 @@
 command, keep it up to date without thinking about it, and use it with any
 common Spanish certificate: a software certificate (FNMT, ACCV…) or the DNIe.
 
-## Now: MVP (v0.1)
+## Now: v0.2
 
-Works and is tested by hand with a real ACCV certificate: logging in to sites
-and signing on VALIDe. FNMT request flow wired up but not yet tried end to end.
-Built locally from source; amd64 only.
+We're in the 0.x phase: it works, but expect changes.
+
+- **MVP (v0.1):** used for real, end to end, with an ACCV software
+  certificate: logging in to sedes, signing, and submitting an official
+  application to a government sede. The FNMT request flow is wired up but not
+  yet tried end to end. Built locally from source; amd64 only.
+- **Data lifecycle (v0.2):** `update`, `backup`, `restore`, `delete`, `clean`.
 
 ## To v1
 
@@ -24,14 +28,19 @@ FNMT's site. (Autofirma, GPL-2.0+ / EUPL-1.1, would be fine.)
 
 - [x] gobkit is GPL-3.0-or-later.
 
-### 2. CI
+### 2. CI: next, before accepting more contributions
 
+Tracked in [#1](https://github.com/neg3ntropy/gobkit/issues/1).
+
+- [ ] Tests that fail when something breaks: today two of them only print
+  results for a person to read.
 - [ ] GitHub Actions: build and run `tests/run.sh` on every push and pull
   request.
 - [ ] The same, weekly. The Autofirma download URL only names the minor
   version (`autofirma19/`), so a patch release changes the file under the same
   URL, which breaks the pinned SHA-256 and every build. This
   catches it before users do.
+- [ ] `main` requires the check.
 
 ### 3. Install and updates
 
@@ -71,7 +80,6 @@ path from the container to it.
 - [x] README and start page: importing an existing `.p12` (ACCV, FNMT backup,
   Camerfirma…).
 - [ ] Which providers are known to work, from reports. So far: ACCV.
-
 - [ ] Maybe `gobkit import file.p12`.
 
 ### 6. Hosts

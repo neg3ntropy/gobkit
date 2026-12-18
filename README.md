@@ -109,9 +109,9 @@ Then:
 - **Check it:** sign on [VALIDe](https://valide.redsara.es/valide/firmar/ejecutar.html)
   ("Realizar firma"), then check the result with "Validar firma".
 
-Tested with an ACCV software certificate: logging in and signing work. The FNMT
-request flow is wired up but not yet tried end to end. No DNIe or smart cards
-yet.
+Used for real with an ACCV software certificate: logging in, signing, and
+submitting an official application to a government sede. The FNMT request flow
+is wired up but not yet tried end to end. No DNIe or smart cards yet.
 
 ## Notes
 
@@ -122,7 +122,9 @@ yet.
   image: the Configurador's license doesn't allow redistributing it.
 - Only one browser window at a time.
 - How it works, and what we learned: [docs/design.md](docs/design.md).
-- What's next: [ROADMAP.md](ROADMAP.md).
+- What's next: [ROADMAP.md](ROADMAP.md). First up is CI
+  ([#1](https://github.com/neg3ntropy/gobkit/issues/1)), before we take more
+  contributions.
 
 ## License
 
