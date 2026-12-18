@@ -17,3 +17,11 @@ autofirmacl listaliases -store mozilla 2>&1 | grep -v -E "^(INFO|WARN|[A-Z][a-z]
 echo "== Configurador FNMT starts"
 Xvfb :99 >/dev/null 2>&1 & sleep 2
 DISPLAY=:99 timeout 15 configuradorfnmt >/tmp/cfg.log 2>&1; echo "exit $? (124 = still running after 15s = OK)"; tail -5 /tmp/cfg.log
+echo "== with a primary password (set by Firefox's NSS), Autofirma still opens the store"
+printf "\n" > old; printf "secret\n" > new
+certutil -W -d sql:$P -f old -@ new </dev/null >/dev/null 2>&1
+autofirmacl listaliases -store mozilla -password secret 2>&1 | grep -x prueba || echo "FAIL: Autofirma cannot open the store"
+autofirmacl sign -i doc.txt -o doc2.xsig -format xades -store mozilla -password secret -alias prueba 2>&1 | grep correctamente || echo "FAIL: sign"
+echo "== non-ASCII primary password"
+printf "contraseña€\n" > new2; certutil -W -d sql:$P -f new -@ new2 </dev/null >/dev/null 2>&1
+autofirmacl listaliases -store mozilla -password 'contraseña€' 2>&1 | grep -x prueba || echo "non-ASCII: Autofirma cannot open the store"

@@ -41,6 +41,16 @@ RUN set -eux; cd /tmp \
  && update-ca-certificates --fresh >/dev/null \
  && chmod -R u=rwX,go=rX /usr/lib/Autofirma
 
+# One NSS for everything: Firefox ESR bundles a newer NSS than Debian's, and once
+# Firefox sets a primary password, Debian's NSS can't unlock the key DB
+# (SEC_ERROR_BAD_PASSWORD). Autofirma searches .../nss before the system NSS, so
+# point that at Firefox's libraries, and let certutil & co. use them too.
+RUN d=/usr/lib/x86_64-linux-gnu/nss && mkdir -p "$d" \
+ && for l in libnss3 libnssutil3 libsoftokn3 libfreeblpriv3 libmozsqlite3 libsmime3 libssl3; do \
+      ln -s "/usr/lib/firefox-esr/$l.so" "$d/"; done \
+ && for l in libnspr4 libplc4 libplds4; do ln -s "/usr/lib/x86_64-linux-gnu/$l.so" "$d/"; done
+ENV LD_LIBRARY_PATH=/usr/lib/firefox-esr
+
 COPY rootfs/ /
 
 # Firefox policies: open afirma:// and fnmtcr:// without asking, local start page.
